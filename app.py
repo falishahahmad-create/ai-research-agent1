@@ -1,67 +1,118 @@
-from ddgs import DDGS
+import streamlit as st
 
-from crewai.tools import BaseTool
-from pydantic import BaseModel, Field
+from research_agent import create_research_agent
 
 
-# Define the input schema
-class SearchInput(BaseModel):
+# Page configuration
+st.set_page_config(
 
-    query: str = Field(
-        description="The search query to find relevant information on the internet."
+    page_title="AI Research Agent",
+
+    page_icon="🔬",
+
+    layout="wide"
+
+)
+
+
+# Application title
+st.title("🔬 AI Research Agent")
+
+st.markdown(
+    """
+    ### Your Personal AI Research Assistant
+
+    Enter any research topic and let AI investigate,
+    analyze information, and generate a comprehensive report.
+    """
+)
+
+
+# Sidebar
+with st.sidebar:
+
+    st.header("About")
+
+    st.write(
+        """
+        This application uses:
+
+        - CrewAI
+        - Groq GPT-OSS 120B
+        - DuckDuckGo Search
+        - Streamlit
+
+        The AI agent searches the internet
+        and generates research reports.
+        """
     )
 
+    st.divider()
 
-# Create the search tool
-class DuckDuckGoSearchTool(BaseTool):
+    st.caption("AI Research Agent | Built with CrewAI")
 
-    name: str = "DuckDuckGo Search"
 
-    description: str = (
-        "Search the internet using DuckDuckGo. "
-        "Use this tool to find relevant information, "
-        "facts, research, and recent developments."
-    )
+# Main interface
+st.subheader("Enter Your Research Topic")
 
-    args_schema: type[BaseModel] = SearchInput
 
-    def _run(self, query: str) -> str:
+topic = st.text_area(
+
+    "What would you like to research?",
+
+    placeholder="Example: Impact of Artificial Intelligence on Education",
+
+    height=120
+
+)
+
+
+# Generate report button
+if st.button("🚀 Generate Research Report", use_container_width=True):
+
+    if not topic.strip():
+
+        st.warning("Please enter a research topic.")
+
+    else:
 
         try:
 
-            results = []
+            # Show progress
+            with st.spinner(
+                "Research agent is searching and analyzing information..."
+            ):
 
-            with DDGS() as ddgs:
+                report = create_research_agent(topic)
 
-                search_results = ddgs.text(
-                    query,
-                    max_results=6
-                )
+            # Display report
+            st.success("Research report generated successfully!")
 
-                for result in search_results:
+            st.divider()
 
-                    title = result.get("title", "No title")
+            st.subheader("📄 Research Report")
 
-                    body = result.get("body", "No description")
+            st.markdown(report)
 
-                    link = result.get("href", "")
+            # Download report
+            st.download_button(
 
-                    results.append(
-                        f"""
-                        Title: {title}
+                label="⬇️ Download Research Report",
 
-                        Description: {body}
+                data=report,
 
-                        Source: {link}
-                        """
-                    )
+                file_name="research_report.md",
 
-            if not results:
+                mime="text/markdown",
 
-                return "No search results found."
+                use_container_width=True
 
-            return "\n\n".join(results)
+            )
 
         except Exception as e:
 
-            return f"Search error: {str(e)}"
+            st.error(f"An error occurred: {str(e)}")
+
+            st.info(
+                "Please check your API key and try again."
+            )
